@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MS² Coaching Centre</title>
+<style>
+    /* UI Styling */
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+    body { background-color: #17202A; color: white; display: flex; justify-content: center; height: 100vh; overflow: hidden; }
+    #app-container { width: 100%; max-width: 400px; background-color: #1B2631; position: relative; height: 100%; display: flex; flex-direction: column; overflow-y: auto; }
+    .header { text-align: center; padding: 30px 20px; }
+    .logo-text { font-size: 60px; font-weight: bold; background: linear-gradient(to right, #D4AF37, #F3E5AB, #D4AF37); -webkit-background-clip: text; color: transparent; margin-bottom: -10px; }
+    .sub-text { font-size: 20px; color: #D4AF37; }
+    .view { display: none; padding: 20px; flex: 1; }
+    .view.active { display: block; }
+    input, select, textarea { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: none; background: #2C3E50; color: white; font-size: 16px; }
+    button { width: 100%; padding: 15px; border-radius: 12px; border: none; background-color: #5DADE2; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    button:active { transform: scale(0.98); background-color: #3498DB; }
+    .btn-row { display: flex; gap: 15px; }
+    .btn-half { flex: 1; }
+    .tabs { display: flex; gap: 5px; margin-bottom: 20px; overflow-x: auto; }
+    .tab { flex: 1; padding: 10px; text-align: center; background: #2C3E50; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .tab.active { background: #D4AF37; color: #17202A; }
+    
+    /* Notification Card & Delete Button */
+    .notif-card { background: #2C3E50; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid #D4AF37; position: relative; }
+    .notif-time { font-size: 12px; color: #BDC3C7; margin-top: 8px; text-align: right; }
+    .delete-btn { position: absolute; top: 10px; right: 10px; background: #E74C3C; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; width: auto; margin: 0; }
+
+    .back-btn { background: transparent; border: 1px solid #5DADE2; color: #5DADE2; margin-bottom: 20px; padding: 10px; width: auto; font-size: 14px; }
+    .logout-btn { background-color: #E74C3C; margin-top: 20px; }
+    h2 { margin-bottom: 20px; color: #D4AF37; border-bottom: 1px solid #D4AF37; padding-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="login-view" class="view active">
+        <div class="header"><div class="logo-text">MS²</div><div class="sub-text">Coaching Centre</div></div>
+        <h3 style="text-align: center; margin-bottom: 20px;">Login to your account</h3>
+        <input type="text" id="login-name" placeholder="Enter Name or Admin ID">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div id="home-view" class="view">
+        <div class="header"><div class="logo-text">MS²</div><div class="sub-text">Coaching Centre</div></div>
+        <h3 style="text-align: center; margin-bottom: 30px;">Welcome, <span id="display-username" style="color:#D4AF37;"></span>!</h3>
+        <button onclick="switchView('notifications-view')">🔔 Notifications</button>
+        <div class="btn-row">
+            <button class="btn-half" onclick="switchView('profile-view')">👤 Profile</button>
+            <button class="btn-half" onclick="switchView('settings-view')">⚙️ Settings</button>
+        </div>
+        <button id="admin-panel-btn" onclick="switchView('admin-view')" style="display: none; background-color: #D4AF37; color: #17202A; margin-top: 20px;">👑 Publish Notice (Admin)</button>
+    </div>
+
+    <div id="notifications-view" class="view">
+        <button class="back-btn" onclick="switchView('home-view')">⬅ Back</button>
+        <h2>Notifications</h2>
+        <div class="tabs">
+            <div class="tab active" onclick="loadClassNotifs('9th', this)">Class 9</div>
+            <div class="tab" onclick="loadClassNotifs('10th', this)">Class 10</div>
+            <div class="tab" onclick="loadClassNotifs('11th', this)">Class 11</div>
+            <div class="tab" onclick="loadClassNotifs('12th', this)">Class 12</div>
+        </div>
+        <div id="notif-list"></div>
+    </div>
+
+    <div id="admin-view" class="view">
+        <button class="back-btn" onclick="switchView('home-view')">⬅ Back</button>
+        <h2>Publish Notification</h2>
+        <select id="admin-class-select">
+            <option value="9th">Class 9th</option>
+            <option value="10th">Class 10th</option>
+            <option value="11th">Class 11th</option>
+            <option value="12th">Class 12th</option>
+        </select>
+        <textarea id="admin-message" rows="5" placeholder="Type message..."></textarea>
+        <button onclick="publishNotification()" style="background-color: #D4AF37; color: #17202A;">Publish Now</button>
+    </div>
+
+    <div id="profile-view" class="view">
+        <button class="back-btn" onclick="switchView('home-view')">⬅ Back</button>
+        <h2>Update Profile</h2>
+        <input type="text" id="new-name" placeholder="Enter new name">
+        <button onclick="updateName()">Save Name</button>
+    </div>
+
+    <div id="settings-view" class="view">
+        <button class="back-btn" onclick="switchView('home-view')">⬅ Back</button>
+        <h2>Settings</h2>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGb-q4aY8beavIplzz53-plRP9g_Ft6d8",
+    authDomain: "ms2coachingcentre-81eaf.firebaseapp.com",
+    databaseURL: "https://ms2coachingcentre-81eaf-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "ms2coachingcentre-81eaf",
+    storageBucket: "ms2coachingcentre-81eaf.firebasestorage.app",
+    messagingSenderId: "728268481877",
+    appId: "1:728268481877:web:f1e6f7cded2cead782bbdc"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  const ADMIN_ID = "Admin@MS²CoachingCentre";
+  let currentUser = localStorage.getItem('ms2_user') || null;
+  let currentClass = '9th';
+  let allNotifs = { '9th': {}, '10th': {}, '11th': {}, '12th': {} };
+
+  // --- Background Listeners ---
+  ['9th', '10th', '11th', '12th'].forEach(cls => {
+    onValue(ref(db, 'notifications/' + cls), (snapshot) => {
+        allNotifs[cls] = snapshot.val() || {};
+        if (currentClass === cls) renderNotifs(cls);
+    });
+  });
+
+  function renderNotifs(className) {
+    const listDiv = document.getElementById('notif-list');
+    if(!listDiv) return;
+    listDiv.innerHTML = '';
+    
+    const data = allNotifs[className];
+    const keys = Object.keys(data).reverse();
+
+    if (keys.length === 0) {
+        listDiv.innerHTML = '<p style="text-align:center; color:#BDC3C7; margin-top:20px;">No notifications yet.</p>';
+        return;
+    }
+
+    keys.forEach(id => {
+        const notice = data[id];
+        const card = document.createElement('div');
+        card.className = 'notif-card';
+        
+        let deleteBtnHtml = '';
+        // Agar login person ADMIN hai, toh hi delete button dikhao
+        if (currentUser === ADMIN_ID) {
+            deleteBtnHtml = `<button class="delete-btn" onclick="deleteNotif('${className}', '${id}')">Delete</button>`;
+        }
+
+        card.innerHTML = `
+            ${deleteBtnHtml}
+            <p>${notice.message}</p>
+            <div class="notif-time">${notice.timestamp}</div>
+        `;
+        listDiv.appendChild(card);
+    });
+  }
+
+  // --- Delete Function ---
+  window.deleteNotif = function(className, notifId) {
+      if(confirm("Kya aap is notification ko delete karna chahte hain?")) {
+          remove(ref(db, `notifications/${className}/${notifId}`))
+          .then(() => alert("Notification deleted!"))
+          .catch((err) => alert("Error: " + err.message));
+      }
+  };
+
+  window.switchView = function(viewId) {
+    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    if(viewId === 'notifications-view') renderNotifs(currentClass);
+  };
+
+  window.login = function() {
+    const nameInput = document.getElementById('login-name').value.trim();
+    if (!nameInput) { alert("Please enter your name!"); return; }
+    currentUser = nameInput;
+    localStorage.setItem('ms2_user', currentUser);
+    document.getElementById('display-username').innerText = currentUser;
+    document.getElementById('admin-panel-btn').style.display = (currentUser === ADMIN_ID) ? 'block' : 'none';
+    window.switchView('home-view');
+  };
+
+  window.loadClassNotifs = function(className, tabElement) {
+    currentClass = className;
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    tabElement.classList.add('active');
+    renderNotifs(className);
+  };
+
+  window.publishNotification = function() {
+    const targetClass = document.getElementById('admin-class-select').value;
+    const message = document.getElementById('admin-message').value.trim();
+    if (!message) return;
+    const now = new Date();
+    const timeString = now.toLocaleDateString('en-IN') + " at " + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    
+    push(ref(db, 'notifications/' + targetClass), { message, timestamp: timeString }).then(() => {
+        alert("Published!");
+        document.getElementById('admin-message').value = '';
+        window.switchView('home-view');
+    });
+  };
+
+  window.logout = function() { 
+      currentUser = null; 
+      localStorage.removeItem('ms2_user');
+      window.switchView('login-view'); 
+  };
+
+  // On page load, check if already logged in
+  if(currentUser) {
+      document.getElementById('display-username').innerText = currentUser;
+      document.getElementById('admin-panel-btn').style.display = (currentUser === ADMIN_ID) ? 'block' : 'none';
+      window.switchView('home-view');
+  }
+
+</script>
+</body>
+  </html>
+
